@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NexoAI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              brand: {
+                bgLight: "#F8FAFC",
+                bgDark: "#0F172A",
+                cardLight: "#FFFFFF",
+                cardDark: "#1E293B",
+              },
+            },
+          },
+        },
+      };
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <script>
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js";
+    </script>
+    <style>
+      .glass {
+        background: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(10px);
+      }
+      .dark .glass {
+        background: rgba(30, 41, 59, 0.7);
+        backdrop-filter: blur(10px);
+      }
+    </style>
+  </head>
+  <body
+    class="bg-brand-bgLight dark:bg-brand-bgDark text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-300 font-sans flex flex-col items-center justify-center p-4"
+  >
+    <div class="absolute top-6 right-6">
+      <button
+        id="themeToggle"
+        class="p-2 rounded-full bg-slate-200 dark:bg-slate-800 hover:scale-110 transition-transform"
+      >
+        <span class="dark:hidden">🌙</span>
+        <span class="hidden dark:inline">☀️</span>
+      </button>
+    </div>
+
+    <div class="w-full max-w-2xl flex flex-col space-y-6">
+      <div class="text-center space-y-1">
+        <h1
+          class="text-5xl md:text-6xl font-bold tracking-tight bg-gradient-to-r from-blue-500 to-indigo-500 bg-clip-text text-transparent"
+        >
+          NexoAI
+        </h1>
+        <p class="text-lg md:text-xl text-slate-500 dark:text-slate-400 mt-2">
+          where intelligence connects everything
+        </p>
+      </div>
+
+      <div
+        class="relative glass border border-slate-200/70 dark:border-slate-700/70 rounded-3xl shadow-[0_10px_40px_rgba(0,0,0,0.08)] p-2 flex items-center transition-all duration-300 focus-within:ring-2 focus-within:ring-blue-500 focus-within:scale-[1.01]"
+      >
+        <input
+          id="universalInput"
+          type="text"
+          placeholder="Ask, calculate, convert, or plan..."
+          class="w-full bg-transparent px-4 py-4 text-xl outline-none placeholder-slate-400 dark:placeholder-slate-500"
+          autocomplete="off"
+        />
+        <button
+          id="surpriseBtn"
+          title="Surprise Mode"
+          class="p-3 text-lg rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+        >
+          🎲
+        </button>
+      </div>
+
+      <div
+        class="glass border border-slate-200/70 dark:border-slate-700/70 rounded-3xl p-4 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col sm:flex-row items-center justify-between gap-4 transition-all duration-300"
+      >
+        <div class="flex items-center gap-3 w-full sm:w-auto">
+          <div class="p-2.5 bg-blue-500/10 text-blue-500 rounded-xl text-xl">
+            📄
+          </div>
+          <div class="flex flex-col">
+            <span
+              class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500"
+            >
+              PDF Document Engine
+            </span>
+            <span
+              id="pdfStatus"
+              class="text-base font-medium text-slate-500 dark:text-slate-400 truncate max-w-[240px]"
+            >
+              Ready to analyze papers
+            </span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <input type="file" id="pdfFileInput" accept=".pdf" class="hidden" />
+          <button
+            id="btnChoosePDF"
+            class="w-full sm:w-auto px-5 py-3 rounded-xl font-medium text-base bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all"
+          >
+            📁 Choose File
+          </button>
+          <button
+            id="btnSummarizePDF"
+            disabled
+            class="w-full sm:w-auto px-5 py-3 rounded-xl font-medium text-base bg-blue-500 text-white hover:bg-blue-600 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+          >
+            ⚡ Summarize PDF
+          </button>
+        </div>
+      </div>
+
+      <div
+        id="memoryContainer"
+        class="flex flex-wrap gap-2 justify-center min-h-[32px]"
+      ></div>
+
+      <div
+        id="responseCard"
+        class="hidden glass border border-slate-200/70 dark:border-slate-700/70 rounded-3xl p-6 shadow-[0_10px_50px_rgba(0,0,0,0.12)] space-y-4 transition-all duration-500 ease-out translate-y-4 opacity-0 scale-[0.98]"
+      >
+        <div
+          class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3"
+        >
+          <span
+            id="modeBadge"
+            class="text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400"
+          >
+            Mode
+          </span>
+          <span class="text-xs text-slate-400">Instant Output</span>
+        </div>
+
+        <div
+          id="outputContent"
+          class="text-base leading-relaxed max-w-none"
+        ></div>
+
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-sm"
+        >
+          <div
+            class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800 text-sm"
+          >
+            <div class="flex gap-2">
+              <button
+                id="btnExpand"
+                class="px-3 py-2 rounded-xl bg-white/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 hover:scale-105 active:scale-95 hover:bg-blue-50 dark:hover:bg-blue-950/30 hover:text-blue-500 transition-all"
+              >
+                ✨ Expand
+              </button>
+              <button
+                id="btnSimplify"
+                class="px-3 py-2 rounded-xl bg-white/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 hover:scale-105 active:scale-95 hover:bg-blue-50 dark:hover:bg-blue-950/30 hover:text-blue-500 transition-all"
+              >
+                🔍 Simplify
+              </button>
+            </div>
+
+            <div class="flex gap-2">
+              <button
+                id="btnGeneratePDF"
+                class="px-3 py-2 rounded-xl bg-white/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 hover:scale-105 active:scale-95 hover:bg-blue-50 dark:hover:bg-blue-950/30 hover:text-blue-500 transition-all font-medium text-slate-700 dark:text-slate-300"
+              >
+                📥 Generate PDF
+              </button>
+              <button
+                id="btnCopy"
+                class="px-3 py-2 rounded-xl bg-white/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 hover:scale-105 active:scale-95 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:text-emerald-500 transition-all"
+              >
+                📋 Copy
+              </button>
+              <button
+                id="btnRegen"
+                class="p-2 rounded-xl bg-white/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 hover:scale-105 active:scale-95 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all"
+              >
+                🔄
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const API_URL = "/api/chat";
+      const AI_MODEL = "llama-3.3-70b-versatile";
+      const memoryKey = "quickthink_history";
+      let rawInputData = "";
+      let extractedPDFText = "";
+
+      const input = document.getElementById("universalInput");
+      const card = document.getElementById("responseCard");
+      const output = document.getElementById("outputContent");
+      const badge = document.getElementById("modeBadge");
+      const memoryContainer = document.getElementById("memoryContainer");
+
+      async function callLLM(systemPrompt, userContent) {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: AI_MODEL,
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: userContent },
+            ],
+            temperature: 0.45,
+            max_tokens: 700,
+          }),
+        });
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(
+            errData.error?.message || `API Error: ${response.status}`,
+          );
+        }
+
+        const data = await response.json();
+        return data.choices?.[0]?.message?.content?.trim() || "No response.";
+      }
+
+      function formatNiceCard(text) {
+        const lines = text.split("\n").filter((l) => l.trim() !== "");
+        let html = "";
+        let listItems = [];
+
+        function flushList() {
+          if (listItems.length > 0) {
+            html += `<ul class="space-y-2 my-4">${listItems.map((item) => `<li class="flex items-start gap-3"><span class="mt-1 text-blue-500">•</span><span class="text-slate-700 dark:text-slate-300 leading-relaxed">${item}</span></li>`).join("")}</ul>`;
+            listItems = [];
+          }
+        }
+
+        lines.forEach((raw, index) => {
+          let line = raw.trim();
+          line = line.replace(/^#{1,6}\s*/, "");
+          const safeLine = line.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+          const formattedLine = safeLine.replace(
+            /\*\*(.*?)\*\*/g,
+            "<strong>$1</strong>",
+          );
+
+          if (index === 0 && line.length < 80) {
+            html += `<div class="mb-6"><h2 class="text-3xl font-bold leading-tight bg-gradient-to-r from-blue-500 via-indigo-500 to-cyan-400 bg-clip-text text-transparent">${formattedLine}</h2></div>`;
+            return;
+          }
+
+          if (
+            raw.trim().startsWith("#") ||
+            line.endsWith(":") ||
+            /^[📌⚙️💡🧠✨🚀🔥]/.test(line) ||
+            (line === line.toUpperCase() && line.length < 40)
+          ) {
+            flushList();
+            html += `<div class="mt-8 mb-4"><h3 class="relative inline-flex items-center gap-3 text-xl font-bold text-slate-900 dark:text-white"><span class="w-2 h-7 rounded-full bg-gradient-to-b from-blue-500 to-cyan-400 shadow-[0_0_12px_rgba(59,130,246,0.6)]"></span><span class="relative">${formattedLine.replace(":", "")}<span class="absolute left-0 -bottom-1 w-full h-[2px] bg-gradient-to-r from-blue-500/70 to-cyan-400/40 rounded-full"></span></span></h3></div>`;
+            return;
+          }
+
+          if (
+            line.startsWith("-") ||
+            line.startsWith("*") ||
+            line.startsWith("•")
+          ) {
+            listItems.push(formattedLine.replace(/^[-*•]\s?/, ""));
+            return;
+          }
+
+          if (line.startsWith(">")) {
+            flushList();
+            html += `<blockquote class="border-l-4 border-blue-500 bg-blue-50/60 dark:bg-blue-950/20 rounded-r-xl px-4 py-3 my-4 text-slate-700 dark:text-slate-300 italic">${formattedLine.replace(/^>\s?/, "")}</blockquote>`;
+            return;
+          }
+
+          if (line.includes("`")) {
+            flushList();
+            const formatted = safeLine.replace(
+              /`(.*?)`/g,
+              `<code class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-pink-500 text-sm">$1</code>`,
+            );
+            html += `<p class="leading-relaxed text-slate-700 dark:text-slate-300 my-3">${formatted}</p>`;
+            return;
+          }
+
+          flushList();
+          html += `<p class="leading-8 text-[15.8px] font-[425] tracking-[0.01em] text-slate-700 dark:text-slate-300 my-3">${formattedLine}</p>`;
+        });
+        flushList();
+
+        return `<div class="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 backdrop-blur-xl shadow-[0_10px_40px_rgba(0,0,0,0.08)] p-6 md:p-8"><div class="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-cyan-500/5 pointer-events-none"></div><div class="relative z-10">${html}</div></div>`;
+      }
+
+      function parseIntent(str) {
+        const val = str.trim().toLowerCase();
+        if (!val) return null;
+
+        if (/^[0-9+\-*/().\s]+$/.test(val) && /[+\-*/]/.test(val)) {
+          try {
+            const res = new Function(`return ${val}`)();
+            return {
+              mode: "🧮 Calculator",
+              out: `Result: ${res}`,
+              isLocal: true,
+            };
+          } catch (e) {}
+        }
+        if (
+          /\b(to|in|convert)\b/.test(val) &&
+          /\b(cm|inch|kg|lbs|usd|eur|miles|km|c|f)\b/.test(val)
+        ) {
+          return {
+            mode: "🔄 Converter",
+            isLocal: false,
+            systemPrompt:
+              "You are an instant unit and currency converter. Output ONLY the converted calculation and a tiny structural breakdown. Be hyper-concise.",
+          };
+        }
+        if (/\b(plan|schedule|todo|steps|routine|itinerary)\b/.test(val)) {
+          return {
+            mode: "📋 Planner",
+            isLocal: false,
+            systemPrompt:
+              "You are an expert project planner. Break down the user's request into a clean, actionable, step-by-step structural plan using clear bullet points. No conversational introduction fluff.",
+          };
+        }
+        if (
+          /\b(rewrite|fix|improve|polish|summarize)\b/.test(val) ||
+          val.split(" ").length > 12
+        ) {
+          return {
+            mode: "✍️ Writing Enhancer",
+            isLocal: false,
+            systemPrompt:
+              "You are an elite copyeditor. Rewrite, polish, or summarize the user's text for maximum clarity, stylistic flow, and professional impact. Wrap your primary rewrite option clearly inside quotes.",
+          };
+        }
+        if (/\b(idea|creative|brainstorm|hook|title)\b/.test(val)) {
+          return {
+            mode: "💡 Idea Generator",
+            isLocal: false,
+            systemPrompt:
+              "You are a creative brainstorming partner. Generate 3 unique, high-potential concepts or hooks based on the user's prompt. Format cleanly with descriptive emojis.",
+          };
+        }
+
+        return {
+          mode: "🧠 Explainer",
+          isLocal: false,
+          systemPrompt:
+            "You are a concise expert educator. Give structured, non-repetitive answers with clean headings and short paragraphs. Avoid repeating information. Use markdown headings naturally.",
+        };
+      }
+
+      async function triggerSearch(queryText) {
+        if (!queryText.trim()) return;
+        rawInputData = queryText;
+        input.value = queryText;
+
+        const analysis = parseIntent(queryText);
+        if (!analysis) return;
+
+        badge.innerText = analysis.mode;
+        card.classList.remove(
+          "hidden",
+          "translate-y-4",
+          "opacity-0",
+          "scale-[0.98]",
+        );
+        card.classList.add("translate-y-0", "opacity-100", "scale-100");
+        saveToMemory(queryText);
+
+        if (analysis.isLocal) {
+          output.innerHTML = formatNiceCard(analysis.out);
+          return;
+        }
+
+        output.innerHTML = `<div class="space-y-4 animate-pulse"><div class="h-6 w-48 rounded bg-blue-200/50 dark:bg-blue-900/40"></div><div class="space-y-2"><div class="h-4 rounded bg-slate-200 dark:bg-slate-800"></div><div class="h-4 rounded bg-slate-200 dark:bg-slate-800 w-11/12"></div><div class="h-4 rounded bg-slate-200 dark:bg-slate-800 w-9/12"></div></div></div>`;
+
+        try {
+          const aiResponse = await callLLM(analysis.systemPrompt, queryText);
+          output.innerHTML = formatNiceCard(aiResponse);
+        } catch (error) {
+          output.innerHTML = `<span class="text-rose-500 font-medium">⚠️ Error: ${error.message}</span>`;
+        }
+      }
+
+      function saveToMemory(q) {
+        let history = JSON.parse(localStorage.getItem(memoryKey)) || [];
+        history = history.filter((item) => item !== q);
+        history.unshift(q);
+        if (history.length > 5) history.pop();
+        localStorage.setItem(memoryKey, JSON.stringify(history));
+        renderChips();
+      }
+
+      function renderChips() {
+        const history = JSON.parse(localStorage.getItem(memoryKey)) || [];
+        memoryContainer.innerHTML = "";
+        history.forEach((item) => {
+          const chip = document.createElement("button");
+          chip.className =
+            "text-xs px-3 py-1.5 rounded-full bg-slate-200/60 dark:bg-slate-800/60 hover:bg-blue-500 hover:text-white dark:hover:bg-blue-600 transition-all duration-300 hover:scale-105 truncate max-w-[150px]";
+          chip.innerText = item;
+          chip.onclick = () => triggerSearch(item);
+          memoryContainer.appendChild(chip);
+        });
+      }
+
+      // ==========================================
+      // 📁 PDF EXTRACTION
+      // ==========================================
+      document.getElementById("btnChoosePDF").addEventListener("click", () => {
+        document.getElementById("pdfFileInput").click();
+      });
+
+      document
+        .getElementById("pdfFileInput")
+        .addEventListener("change", async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+
+          const statusElement = document.getElementById("pdfStatus");
+          statusElement.innerText = `Extracting PDF layers...`;
+          statusElement.className =
+            "text-sm font-medium text-blue-500 animate-pulse";
+
+          try {
+            const fileReader = new FileReader();
+            fileReader.onload = async function () {
+              const typedarray = new Uint8Array(this.result);
+              const pdf = await pdfjsLib.getDocument(typedarray).promise;
+              let fullText = "";
+
+              for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                fullText +=
+                  textContent.items.map((item) => item.str).join(" ") + "\n";
+              }
+
+              extractedPDFText = fullText;
+              statusElement.innerText = `${file.name} (${pdf.numPages} pgs)`;
+              statusElement.className =
+                "text-sm font-medium text-emerald-500 dark:text-emerald-400";
+              document.getElementById("btnSummarizePDF").disabled = false;
+            };
+            fileReader.readAsArrayBuffer(file);
+          } catch (err) {
+            statusElement.innerText = "Error reading PDF strings.";
+            statusElement.className = "text-sm font-medium text-rose-500";
+          }
+        });
+
+      document
+        .getElementById("btnSummarizePDF")
+        .addEventListener("click", async () => {
+          if (!extractedPDFText) return;
+
+          badge.innerText = "⚡ Document Analyst";
+          card.classList.remove(
+            "hidden",
+            "translate-y-4",
+            "opacity-0",
+            "scale-[0.98]",
+          );
+          card.classList.add("translate-y-0", "opacity-100", "scale-100");
+
+          output.innerHTML = `<div class="space-y-4 animate-pulse"><div class="h-6 w-56 rounded bg-blue-200/50 dark:bg-blue-900/40"></div><div class="space-y-2"><div class="h-4 rounded bg-slate-200 dark:bg-slate-800"></div><div class="h-4 rounded bg-slate-200 dark:bg-slate-800 w-11/12"></div><div class="h-4 rounded bg-slate-200 dark:bg-slate-800 w-8/12"></div></div></div>`;
+
+          try {
+            const response = await fetch("/api/summarize", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text: extractedPDFText }),
+            });
+
+            const data = await response.json();
+            if (data.summary) {
+              output.innerHTML = formatNiceCard(data.summary);
+            } else {
+              throw new Error(
+                data.error || "Empty generation tracks returned.",
+              );
+            }
+          } catch (err) {
+            output.innerHTML = `<span class="text-rose-500 font-medium">⚠️ Core Processing Failure: ${err.message}</span>`;
+          }
+        });
+
+      // ==========================================
+      // 📥 GENERATE PDF — BROWSER NATIVE (BULLETPROOF)
+      // ==========================================
+      document
+        .getElementById("btnGeneratePDF")
+        .addEventListener("click", () => {
+          const outputDiv = document.getElementById("outputContent");
+
+          if (!outputDiv || !outputDiv.innerText.trim()) {
+            alert("No content found to generate a PDF.");
+            return;
+          }
+
+          const btn = document.getElementById("btnGeneratePDF");
+          const originalText = btn.innerText;
+          btn.innerText = "⏳ Generating...";
+
+          // Extract structured content from the DOM
+          function extractContent(container) {
+            const blocks = [];
+            function walk(node) {
+              if (node.nodeType !== Node.ELEMENT_NODE) return;
+              const tag = node.tagName.toLowerCase();
+              const text = node.innerText?.trim();
+              if (!text) return;
+
+              if (tag === "h2") {
+                blocks.push({ type: "h2", text });
+              } else if (tag === "h3") {
+                blocks.push({ type: "h3", text });
+              } else if (tag === "p") {
+                blocks.push({ type: "p", text });
+              } else if (tag === "li") {
+                blocks.push({ type: "li", text });
+              } else if (tag === "blockquote") {
+                blocks.push({ type: "blockquote", text });
+              } else if (["ul", "div", "span", "strong"].includes(tag)) {
+                node.childNodes.forEach(walk);
+              } else {
+                node.childNodes.forEach(walk);
+              }
+            }
+            container.childNodes.forEach(walk);
+            return blocks;
+          }
+
+          const blocks = extractContent(outputDiv);
+
+          // Build clean HTML for print window
+          let bodyHTML = `
+          <div style="border-top: 5px solid #2563eb; padding-top: 30px; margin-bottom: 30px;">
+            <div style="font-size: 28px; font-weight: 900; color: #2563eb; letter-spacing: -0.5px;">NexoAI</div>
+            <div style="font-size: 11px; color: #94a3b8; margin-top: 4px;">Generated on ${new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</div>
+          </div>
+        `;
+
+          blocks.forEach((block) => {
+            const safe = block.text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            switch (block.type) {
+              case "h2":
+                bodyHTML += `<h2 style="font-size:22px;font-weight:800;color:#1e293b;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin:24px 0 14px;">${safe}</h2>`;
+                break;
+              case "h3":
+                bodyHTML += `<h3 style="font-size:16px;font-weight:700;color:#2563eb;margin:20px 0 8px;padding-left:10px;border-left:3px solid #2563eb;">${safe}</h3>`;
+                break;
+              case "p":
+                bodyHTML += `<p style="font-size:13px;color:#334155;line-height:1.8;margin:0 0 12px;">${safe}</p>`;
+                break;
+              case "li":
+                bodyHTML += `<div style="display:flex;gap:10px;margin-bottom:8px;"><span style="color:#2563eb;font-size:13px;margin-top:1px;">•</span><span style="font-size:13px;color:#334155;line-height:1.7;">${safe}</span></div>`;
+                break;
+              case "blockquote":
+                bodyHTML += `<div style="border-left:4px solid #3b82f6;padding:10px 16px;background:#eff6ff;color:#475569;font-style:italic;font-size:13px;margin:14px 0;border-radius:0 6px 6px 0;">${safe}</div>`;
+                break;
+            }
+          });
+
+          const fullHTML = `<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8"/>
+    <title>NexoAI Summary</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: 'Segoe UI', Arial, sans-serif;
+        background: #ffffff;
+        color: #1e293b;
+        padding: 48px 56px;
+        max-width: 800px;
+        margin: 0 auto;
+      }
+      @media print {
+        body { padding: 0; }
+        @page { margin: 0.6in 0.7in; }
+      }
+    </style>
+  </head>
+  <body>${bodyHTML}</body>
+</html>`;
+
+          const printWindow = window.open("", "_blank", "width=900,height=700");
+
+          if (!printWindow) {
+            alert(
+              "Popup blocked! Please allow popups for this site and try again.",
+            );
+            btn.innerText = originalText;
+            return;
+          }
+
+          printWindow.document.open();
+          printWindow.document.write(fullHTML);
+          printWindow.document.close();
+
+          printWindow.onload = () => {
+            setTimeout(() => {
+              printWindow.focus();
+              printWindow.print();
+              btn.innerText = originalText;
+            }, 400);
+          };
+
+          // Fallback if onload doesn't fire
+          setTimeout(() => {
+            btn.innerText = originalText;
+          }, 3000);
+        });
+
+      // ==========================================
+      // EXTRA CONTROLS
+      // ==========================================
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") triggerSearch(input.value);
+      });
+
+      document.getElementById("surpriseBtn").addEventListener("click", () => {
+        const surprises = [
+          "Plan a morning routine for deep focus work",
+          "150 lbs to kg",
+          "Rewrite: This product is super cool and fast and simple",
+          "Ideas for a viral micro-SaaS concept",
+          "45 * (12 / 3.5)",
+          "Explain Quantum Computing to an 8-year old",
+        ];
+        const chosen = surprises[Math.floor(Math.random() * surprises.length)];
+        triggerSearch(chosen);
+      });
+
+      document
+        .getElementById("btnExpand")
+        .addEventListener("click", async () => {
+          const currentText = output.innerText;
+          output.innerHTML = `<div class="flex items-center gap-3 text-blue-500 py-6"><div class="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div><span class="font-medium">Expanding response...</span></div>`;
+          try {
+            const expandedInsights = await callLLM(
+              "Take the provided text context and expand cleanly upon it. Introduce deeper context, structural nuance, or logical next steps while maintaining consistent formatting.",
+              currentText,
+            );
+            output.innerHTML = formatNiceCard(
+              currentText + "\n\n" + expandedInsights,
+            );
+          } catch (err) {
+            console.error(err);
+          }
+        });
+
+      document
+        .getElementById("btnSimplify")
+        .addEventListener("click", async () => {
+          const currentText = output.innerText;
+          output.innerHTML = `<div class="flex items-center gap-3 text-blue-500 py-6"><div class="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div><span class="font-medium">Simplifying response...</span></div>`;
+          try {
+            const simplifiedVersion = await callLLM(
+              "Condense, synthesize, and simplify the following text into its absolute core essence. Make it ultra-punchy, brief, and scannable.",
+              currentText,
+            );
+            output.innerHTML = formatNiceCard(simplifiedVersion);
+          } catch (err) {
+            console.error(err);
+          }
+        });
+
+      document
+        .getElementById("btnRegen")
+        .addEventListener("click", () => triggerSearch(rawInputData));
+
+      document.getElementById("btnCopy").addEventListener("click", () => {
+        navigator.clipboard.writeText(output.innerText);
+        const btn = document.getElementById("btnCopy");
+        const orig = btn.innerText;
+        btn.innerText = "✅ Copied!";
+        setTimeout(() => (btn.innerText = orig), 1500);
+      });
+
+      document.getElementById("themeToggle").addEventListener("click", () => {
+        document.documentElement.classList.toggle("dark");
+      });
+
+      renderChips();
+    </script>
+  </body>
+</html>
